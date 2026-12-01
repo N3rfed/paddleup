@@ -49,6 +49,8 @@ function Assets.paddle(face,id)
  local art=model(face,"ShopPaddleArt")
  face.Transparency=1
  local w,h,d=face.Size.X,face.Size.Y,face.Size.Z
+ local direction=face:GetAttribute("HandleDirection") or 1
+ local printRotation=CFrame.Angles(0,0,direction==1 and math.pi or 0)
  local function rounded(name,width,height,depth,z,color)
   local radius=width*0.19
   attach(art,face,name,V(width-2*radius,height,depth),CFrame.new(0,0,z),color)
@@ -62,7 +64,7 @@ function Assets.paddle(face,id)
  rounded("Protective edge guard",w,h,d,0,colors[2])
  for _,side in ipairs({-1,1}) do
   rounded("Composite face",w*0.94,h*0.95,0.018,side*(d/2+0.008),colors[1])
-  local print=attach(art,face,"Skin print",V(w*0.70,h*0.73,0.012),CFrame.new(0,0,side*(d/2+0.024)),colors[1])
+  local print=attach(art,face,"Skin print",V(w*0.70,h*0.73,0.012),CFrame.new(0,0,side*(d/2+0.024))*printRotation,colors[1])
   if item and Textures[item.asset] then
    local decal=Instance.new("Decal"); decal.Name="ShopPrint"
    decal.Face=side<0 and Enum.NormalId.Front or Enum.NormalId.Back
@@ -72,7 +74,6 @@ function Assets.paddle(face,id)
    attach(art,face,"Club mark",V(w*0.08,h*0.12,0.014),CFrame.new(0,0,side*(d/2+0.04)),colors[2])
   end
  end
- local direction=face:GetAttribute("HandleDirection") or 1
  attach(art,face,"Throat",V(w*0.24,h*0.25,d*0.8),CFrame.new(0,direction*h*0.52,0),colors[2])
  attach(art,face,"Grip core",V(w*0.18,h*0.48,d),CFrame.new(0,direction*h*0.86,0),colors[2],Enum.Material.Fabric)
  for i=0,7 do

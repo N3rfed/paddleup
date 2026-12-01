@@ -248,7 +248,9 @@ function MatchIntro.updateScenes(scene)
  for _,shot in ipairs(scene.portraits) do
   if floor and not shot.sceneryStarted then
    shot.sceneryStarted=true
-   task.spawn(function() MatchIntro.copyCourt(shot.scenery.world,court) end)
+   task.spawn(function()
+    shot.sceneryReady=MatchIntro.copyCourt(shot.scenery.world,court).Parent==shot.scenery.world
+   end)
   end
   if not floor then continue end
   local origin=floor.CFrame:PointToWorldSpace(Vector3.new(0,floor.Size.Y/2,18))
@@ -259,8 +261,10 @@ function MatchIntro.updateScenes(scene)
     if member.bot then source=court and court:FindFirstChild("Practice Partner")
     else
      local p=game:GetService("Players"):GetPlayerByUserId(member.userId)
-     if p and not p:HasAppearanceLoaded() then continue end
      source=p and p.Character
+     if scene.preparing then
+      if not source or source:GetAttribute("PaddleUpSpawnSession")~=p:GetAttribute("MatchSessionId") then continue end
+     elseif p and not p:HasAppearanceLoaded() then continue end
     end
     if (not source or not source:FindFirstChildWhichIsA("BasePart",true)) and scene.resolveAvatar then
      source=scene.resolveAvatar(member)
@@ -444,63 +448,109 @@ function MatchIntro.start(player,network)
  gui.Name="MatchIntro"; gui.IgnoreGuiInset=true; gui.ResetOnSpawn=false; gui.DisplayOrder=80
  gui.ZIndexBehavior=Enum.ZIndexBehavior.Sibling; gui.Parent=player:WaitForChild("PlayerGui")
  local current,countdown,scale,scene,lastId,endsAt
- local loading,pendingId,token
+ local pendingId,token,preparedCharacter,startsAt
+ local cover=Instance.new("Frame",gui)
+ cover.Name="PreparingCourt"; cover.Size=UDim2.fromScale(1,1)
+ cover.BackgroundColor3=navy; cover.BorderSizePixel=0; cover.Active=true; cover.ZIndex=10
+ local function updateCover()
+  cover.Visible=(pendingId~=nil or player:GetAttribute("MatchPreparing")==true) and lastId==nil
+ end
  local function clear()
-  token=nil; pendingId=nil
+  token=nil; pendingId=nil; preparedCharacter=nil
   if current then current:Destroy(); current=nil end
-  if loading then loading:Destroy(); loading=nil end
   countdown=nil; scale=nil; scene=nil
+  updateCover()
  end
- local function show(data)
-  clear(); lastId=data.id; endsAt=data.endsAt
-  current,countdown,scale,scene=MatchIntro.createScreen(gui,data,player.UserId)
+ local coverConnection=player:GetAttributeChangedSignal("MatchPreparing"):Connect(updateCover)
+ local sessionConnection=player:GetAttributeChangedSignal("MatchSessionId"):Connect(function() lastId=nil; clear() end)
+ updateCover()
+ local function prepare(data,sessionId)
+  clear(); pendingId=data.id; token={}; updateCover()
+  local requestToken=token
+  local content=game:GetService("ContentProvider")
+  task.spawn(function()
+   task.spawn(function()
+    pcall(function() player:RequestStreamAroundAsync(Vector3.new(0,185+CourtView.height(),0),30) end)
+   end)
+   local court,environment,character
+   while token==requestToken do
+    court=CourtView.root()
+    environment=court and court:FindFirstChild(data.environment.."Environment")
+    local expected=environment and environment:GetAttribute("ExpectedDescendants")
+    character=player.Character
+    if expected and #environment:GetDescendants()>=expected and character and character:FindFirstChild("HumanoidRootPart")
+     and character:GetAttribute("PaddleUpSpawnSession")==sessionId and workspace.CurrentCamera then
+     local geometry=0
+     for _,item in ipairs(court:GetChildren()) do
+      if item:GetAttribute("IntroCourtGeometry") then geometry+=1 end
+     end
+     if geometry==court:GetAttribute("ExpectedCourtGeometry") then break end
+    end
+    task.wait(0.1)
+   end
+   if token~=requestToken then return end
+   current,countdown,scale,scene=MatchIntro.createScreen(gui,data,player.UserId)
+   scene.preparing=true
+   while token==requestToken do
+    local timedOut=false
+    local ok=pcall(function()
+     content:PreloadAsync({court,current},function(_,status)
+      timedOut=timedOut or status==Enum.AssetFetchStatus.TimedOut
+     end)
+    end)
+    if ok and not timedOut then break end
+    task.wait(0.5)
+   end
+   while token==requestToken do
+    RunService.RenderStepped:Wait()
+    if token~=requestToken then return end
+    if character~=player.Character then prepare(data,sessionId); return end
+    MatchIntro.resize(current,scale)
+    MatchIntro.updateScenes(scene)
+    local ready=true
+    for _,shot in ipairs(scene.portraits) do
+     if not shot.sceneryReady or not shot.baseCamera or #shot.loaded~=#shot.team then ready=false; break end
+    end
+    if ready then
+     preparedCharacter=character
+     network:WaitForChild("IntroReady"):FireServer(data.id,character)
+     return
+    end
+   end
+  end)
  end
- local sessionConnection=player:GetAttributeChangedSignal("MatchSessionId"):Connect(function() clear(); lastId=nil end)
  local connection=network:WaitForChild("State").OnClientEvent:Connect(function(state)
   if state.matchSessionId~=nil and state.matchSessionId~=player:GetAttribute("MatchSessionId") then return end
   local data=state.matchIntro
   if not data then clear(); return end
+  if data.overview then clear(); return end
   if data.loading then
-   if pendingId==data.id then return end
-   clear(); pendingId=data.id; token={}
-   local requestToken=token
-   loading=Instance.new("Frame",gui)
-   loading.Name="PreparingCourt"; loading.Size=UDim2.fromScale(1,1)
-   loading.BackgroundColor3=navy; loading.BorderSizePixel=0
-   local text=label(loading,"LoadingText","PREPARING LUNAR COURT",0,0,800,80,28)
-   text.AnchorPoint=Vector2.new(0.5,0.5); text.Position=UDim2.fromScale(0.5,0.5)
-   task.spawn(function()
-    task.spawn(function() pcall(function() player:RequestStreamAroundAsync(Vector3.new(0,185+CourtView.height(),0),20) end) end)
-    local deadline=os.clock()+30
-    local moon
-    while token==requestToken and os.clock()<deadline do
-     local court=CourtView.root()
-     moon=court and court:FindFirstChild("MoonEnvironment")
-     local expected=moon and moon:GetAttribute("ExpectedDescendants")
-     if expected and #moon:GetDescendants()>=expected then break end
-     task.wait(0.1)
-    end
-    if token~=requestToken or os.clock()>=deadline then return end
-    pcall(function() game:GetService("ContentProvider"):PreloadAsync({moon}) end)
-    if token~=requestToken then return end
-    RunService.RenderStepped:Wait(); RunService.RenderStepped:Wait()
-    if token==requestToken then network:WaitForChild("IntroReady"):FireServer(data.id) end
-   end)
+   if pendingId~=data.id or (preparedCharacter and preparedCharacter~=player.Character) then
+    prepare(data,state.matchSessionId)
+   end
    return
   end
-  if current and data.id==lastId then endsAt=data.endsAt; return end
-  if data.id~=lastId and data.endsAt>workspace:GetServerTimeNow() then show(data) end
+  if data.id==lastId then endsAt=data.endsAt; return end
+  if data.endsAt<=workspace:GetServerTimeNow() then return end
+  if pendingId~=data.id or not current then
+   clear()
+   current,countdown,scale,scene=MatchIntro.createScreen(gui,data,player.UserId)
+  end
+  pendingId=nil; token=nil; lastId=data.id; startsAt=data.startsAt; endsAt=data.endsAt
  end)
  local frames=RunService.RenderStepped:Connect(function()
-  if not current then return end
-  local remaining=endsAt-workspace:GetServerTimeNow()
+  if not current or pendingId then return end
+  local now=workspace:GetServerTimeNow()
+  if startsAt and now<startsAt then return end
+  updateCover()
+  local remaining=endsAt-now
   if remaining<=0 then clear(); return end
   MatchIntro.resize(current,scale)
   MatchIntro.updateScenes(scene)
-  MatchIntro.animateScenes(scene,os.clock()-scene.startedAt)
+  MatchIntro.animateScenes(scene,startsAt and now-startsAt or os.clock()-scene.startedAt)
   local count=MatchIntro.countdown(remaining)
   countdown.Text=count and "STARTING IN "..count or "GET READY"
  end)
- gui.Destroying:Connect(function() connection:Disconnect(); sessionConnection:Disconnect(); frames:Disconnect(); clear() end)
+ gui.Destroying:Connect(function() connection:Disconnect(); sessionConnection:Disconnect(); coverConnection:Disconnect(); frames:Disconnect(); clear() end)
 end
 return MatchIntro

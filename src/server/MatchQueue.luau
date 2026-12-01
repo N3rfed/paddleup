@@ -41,11 +41,11 @@ function Queue:join(player,mode,format)
    and #candidate.players<Setup.players[format] then group=candidate; break end
  end
  if not group then
-  group={mode=mode,format=format,players={},votes={},modifiers={},modifier=mode=="Chaos" and "LowGravity" or "None"}
+  group={mode=mode,format=format,players={},votes={},modifiers={},modifier="None"}
   table.insert(self.groups,group)
  end
  table.insert(group.players,player); self.members[player]=group
- group.modifiers[player]=mode=="Chaos" and "LowGravity" or "None"
+ group.modifiers[player]="None"
  self:publish(group)
  return true
 end
@@ -91,7 +91,7 @@ function Queue:update(available)
    if counts[map]==highest then table.insert(group.candidates,map) end
   end
   group.map=group.candidates[self.random:NextInteger(1,#group.candidates)]
-  group.modifier=(group.mode=="Chaos" or (group.mode=="Arcade" and lowGravity>#group.players/2)) and "LowGravity" or "None"
+  group.modifier=(group.mode=="Chaos" and lowGravity>#group.players/2) and "LowGravity" or "None"
   group.stage="Reveal"; group.revealAt=now
   group.revealEndsAt=now+(#group.candidates>1 and Queue.REVEAL_SECONDS or (allSelected and now<group.endsAt and 0 or 2))
   self:publish(group)

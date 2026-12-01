@@ -111,20 +111,23 @@ local function releasePracticePlayers()
  table.clear(practiceRoots)
  for p in pairs(users) do p:SetAttribute("PracticePaused",false) end
 end
-local FLOOR,GRAVITY,BASE_SPEED=(181.7+HEIGHT),45,56
+local Maps=require(script.Parent:WaitForChild("MapCatalog"))
+local FLOOR,GRAVITY,BASE_SPEED=(181.7+HEIGHT),Maps.BallGravity,56
+local environmentGravityScale=1
 local WALK_SPEED,SLOWED_SPEED=18,10
 local rulesModule=script.Parent:WaitForChild("MatchRules")
 local Rules=require(rulesModule).withHeight(HEIGHT)
 local function clearEnvironmentGravity(player)
+ player:SetAttribute("CourtGravityScale",nil)
  local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
  if not root then return end
  for _,name in ipairs({"EnvironmentGravity","EnvironmentGravityAttachment"}) do
   local item=root:FindFirstChild(name); if item then item:Destroy() end
  end
 end
-local function applyEnvironmentGravity(player,root)
- local factor=(courtModifier=="LowGravity" and 0.5 or 1)*arcade:gravity(os.clock())
+local function applyEnvironmentGravity(player,root,factor)
  if factor==1 or users[player].side==0 then clearEnvironmentGravity(player); return end
+ player:SetAttribute("CourtGravityScale",factor)
  local force=root:FindFirstChild("EnvironmentGravity")
  if not force then
   local attachment=Instance.new("Attachment"); attachment.Name="EnvironmentGravityAttachment"; attachment.Parent=root
@@ -340,6 +343,7 @@ local function rosterChanged(elevatorEntry,replaying)
  if #home==0 and #away==0 then rotation:reset(); score=rotation.score end
  syncServing()
  ball.live=false; ball.v=Vector3.zero; ball.speed=1; ball.perfects=0
+ ball.flightGravity=nil; ball.arcadeGravity=nil; ball.g=GRAVITY
  ball.outLanding=nil; serveReady=false; serveDeadline=nil; nextServe=os.clock()+1
  introUntil=0; matchIntro=nil; introReady={}; introLoadDeadline=0
  local fullRoster=#home+#away==MatchSetup.players[courtMode]
@@ -349,10 +353,14 @@ local function rosterChanged(elevatorEntry,replaying)
   nextServe=introUntil
   matchIntro={id=introSerial,endsAt=workspace:GetServerTimeNow()+INTRO_DURATION,home=teamPortraits(1),away=teamPortraits(-1),
    variant=courtVariant,environmentTitle=courtRoot:GetAttribute("EnvironmentTitle"),round=1,pointsToWin=11,winBy=2}
-  -- Elevator admission and rematches already have a prepared arena.
-  if environments.active=="Moon" and not elevatorEntry and not replaying then
-   matchIntro.loading=true
-   introUntil=math.huge; nextServe=introUntil; introLoadDeadline=os.clock()+30
+  -- Admission prepares the server map. Each client still needs its replicated scene.
+  for p,d in pairs(users) do
+   if d.side~=0 and (p:GetAttribute("MatchPreparing") or replaying) then
+    matchIntro.loading=true
+    matchIntro.environment=environments.active
+    introUntil=math.huge; nextServe=introUntil; introLoadDeadline=os.clock()+60
+    break
+   end
   end
  end
  for p,d in pairs(users) do
@@ -369,16 +377,17 @@ local function rosterChanged(elevatorEntry,replaying)
  banner="TEAMS UPDATED / PREPARING SERVE"
  matchStatus({title="Teams Updated",fault="Preparing the next serve"},"rallyResult")
 end
-connect(introReadyRemote.OnServerEvent,function(player,id)
+connect(introReadyRemote.OnServerEvent,function(player,id,character)
  if not matchIntro or not matchIntro.loading or matchIntro.id~=id then return end
  if not users[player] or users[player].side==0 then return end
- introReady[player]=true
- for participant,data in pairs(users) do
-  if data.side~=0 and not introReady[participant] then return end
- end
- matchIntro.loading=false; matchIntro.endsAt=workspace:GetServerTimeNow()+INTRO_DURATION
- introUntil=os.clock()+INTRO_DURATION; nextServe=introUntil; introLoadDeadline=0
+ if player.Character==character then introReady[player]=character end
 end)
+local function readyForIntro(player)
+ local character=player.Character
+ local humanoid=character and character:FindFirstChildOfClass("Humanoid")
+ return character~=nil and introReady[player]==character and users[player].spawnedCharacter==character
+  and character:FindFirstChild("HumanoidRootPart")~=nil and humanoid~=nil and humanoid.Health>0
+end
 local function rootOf(p)
  local c=p.Character
  return c and c:FindFirstChild("HumanoidRootPart"), c and c:FindFirstChildOfClass("Humanoid")
@@ -440,14 +449,16 @@ local function lobCrossesSlamZone(from,velocity,gravity,duration)
 end
 local activateArmedPowers
 local function launch(from,target,boost,lob,slam,momentum,soft,mishit,charge,contact)
- local startingRally=not ball.live
+ local now=os.clock()
+ if not ball.live and activateArmedPowers then activateArmedPowers(now) end
+ local arcadeGravity=arcade:gravity(now)
  local rallyScale=contact and contact.uncapped and 1 or ball.speed
  local speedScale=(slam and Rules.slamSpeedScale(rallyScale) or rallyScale)*(boost and 1.22 or 1)*(1+0.12*(momentum or 0))
  if not slam and not soft then speedScale*=1+0.22*(charge or 0) end
  -- Speed changes flight time; lobs use heavier gravity after their apex.
  if soft then speedScale*=0.65 end
  local distance=(Vector3.new(target.X,0,target.Z)-Vector3.new(from.X,0,from.Z)).Magnitude
- local gravity=GRAVITY*arcade:gravity(os.clock())
+ local gravity=GRAVITY*arcadeGravity
  local duration=slam and math.max(0.12,math.min(distance/(BASE_SPEED*1.8),math.sqrt(2*math.max(0.1,from.Y-FLOOR)/gravity)*0.75)) or math.max(0.7,distance/BASE_SPEED)
  if lob then duration=math.max(duration*1.35,1.5) end
  duration=duration/math.max(0.1,speedScale)
@@ -493,7 +504,7 @@ local function launch(from,target,boost,lob,slam,momentum,soft,mishit,charge,con
  end
  ball.offensive=contact and contact.offensive or false
  if ball.offensive and crossing>0 and crossing<1 then
-  vy+=0.4*GRAVITY*(duration-duration*crossing)^2/duration
+  vy+=0.4*gravity*(duration-duration*crossing)^2/duration
  end
  ball.heavy=contact and contact.heavy or false
  ball.trackingHiddenUntil=contact and contact.deceptive and os.clock()+0.5 or 0
@@ -532,7 +543,7 @@ local function launch(from,target,boost,lob,slam,momentum,soft,mishit,charge,con
  ball.peakSpeed=math.max(ball.peakSpeed or 1,ball.speed*shotMultiplier)
  ball.curveX=contact and contact.heatseeker and math.sign(target.X-from.X)*18 or 0
  ball.v-=Vector3.new(0.5*ball.curveX*duration/multiplier,0,0)
- ball.arcadeGravity=arcade:gravity(os.clock())
+ ball.arcadeGravity=arcadeGravity
  ball.launchPosition=from; ball.launchVelocity=ball.v; ball.launchedAt=os.clock()
  ball.shotId=(ball.shotId or 0)+1
  ball.slamLob=ball.lob and lobCrossesSlamZone(from,ball.v,ball.flightGravity,duration/multiplier)
@@ -542,7 +553,6 @@ local function launch(from,target,boost,lob,slam,momentum,soft,mishit,charge,con
  contact.position=from; contact.direction=ball.v.Unit; contact.speed=ball.speed*shotMultiplier
  contact.slam=slam==true; contact.powered=boost==true; contact.charge=charge or 0; contact.soft=soft
  feedback:FireAllClients(contact,"ballHit")
- if startingRally and activateArmedPowers then activateArmedPowers(os.clock()) end
 end
 local function point(winner,reason)
  if practicePaused() then return end
@@ -653,8 +663,13 @@ local function paddle(character)
 end
 local function spawnCharacter(p,c)
  local d=users[p]; if not d then return end
- local r=c:WaitForChild("HumanoidRootPart",10)
- local h=c:WaitForChild("Humanoid",10)
+ local r,h
+ while p.Character==c and users[p]==d and context.owner(p)==context.id do
+  r=c:FindFirstChild("HumanoidRootPart"); h=c:FindFirstChildOfClass("Humanoid")
+  local appearanceReady=not p.CanLoadCharacterAppearance or p:HasAppearanceLoaded()
+  if r and h and (not p:GetAttribute("MatchPreparing") or (c.Parent and appearanceReady)) then break end
+  task.wait(0.1)
+ end
  if not r or not h or p.Character~=c or users[p]~=d or context.owner(p)~=context.id then return end
  Spectator.leave(p)
  -- Release lobby furniture before relocating an avatar to the court or spectator deck.
@@ -681,6 +696,8 @@ local function spawnCharacter(p,c)
  d.kitchenTouched=false; d.volleyPending=false; d.diveUntil=0; d.divePoseUntil=0; d.serveChargeAt=nil; d.chargeAt=nil; if p.Character then p.Character:SetAttribute("ShotChargeAt",nil) end
  if d.side~=0 and not ball.live then serveReady=false; serveDeadline=nil end
  if d.mode=="Spectate" then Spectator.enter(p,c) end
+ d.spawnedCharacter=c
+ c:SetAttribute("PaddleUpSpawnSession",p:GetAttribute("MatchSessionId"))
 end
 local function addPlayer(p)
  if stopped or users[p] then return end
@@ -729,7 +746,7 @@ local function leaveCourt(p)
   end
  end
  if not replacementPaused and not occupant(1) and not occupant(-1) then
-  courtMode=nil; courtVariant=nil; courtModifier="None"; GRAVITY=45; courtRoot:SetAttribute("EnvironmentalModifier","None"); rotation:reset(); score=rotation.score; comeback=Comeback.new()
+  courtMode=nil; courtVariant=nil; courtModifier="None"; environmentGravityScale=1; GRAVITY=Maps.BallGravity; courtRoot:SetAttribute("EnvironmentalModifier","None"); rotation:reset(); score=rotation.score; comeback=Comeback.new()
  end
  rosterChanged()
 end
@@ -777,7 +794,9 @@ local function connectSession(p,mode,variant,environment,modifier,seat,elevatorE
    end
   end
   courtMode=mode
-  courtModifier=modifier; GRAVITY=modifier=="LowGravity" and 22.5 or 45
+  courtModifier=modifier
+  environmentGravityScale=Maps.gravityScale(environment,modifier)
+  GRAVITY=Maps.BallGravity*environmentGravityScale
   courtRoot:SetAttribute("EnvironmentalModifier",modifier)
   for viewer in pairs(users) do viewer:SetAttribute("CourtEnvironment",environment) end
   p:SetAttribute("EnvironmentModifier",modifier)
@@ -1283,17 +1302,31 @@ connect(RunService.Heartbeat,function(dt)
   if time>=rematch.endsAt then declineRematch(); return end
  end
  local now=os.clock()
- if not replacementPaused and matchIntro and matchIntro.loading and now>=introLoadDeadline then
-  local waiting={}
+ if not replacementPaused and matchIntro and matchIntro.loading then
+  local ready=true
+  local roster={}
   for player,data in pairs(users) do
-   if data.side~=0 and not introReady[player] then table.insert(waiting,player) end
+   if data.side~=0 then
+    roster[player]=true
+    ready=ready and readyForIntro(player)
+   end
   end
-  for _,player in ipairs(waiting) do
-   leaveCourt(player)
-   users[player].mode="Lobby"; player:SetAttribute("SessionMode","Lobby")
-   if player.Character then task.spawn(spawnCharacter,player,player.Character) end
-   session:FireClient(player,false,"The moon took too long to load. Please try joining again.")
+  if ready then
+   local startDelay=0.35
+   matchIntro.loading=false
+   matchIntro.startsAt=workspace:GetServerTimeNow()+startDelay
+   matchIntro.endsAt=matchIntro.startsAt+INTRO_DURATION
+   introUntil=now+startDelay+INTRO_DURATION; nextServe=introUntil; introLoadDeadline=0
+  elseif now>=introLoadDeadline then
+   matchIntro=nil; introUntil=0
+   if context.onIntroTimeout then context.onIntroTimeout(roster) end
   end
+ end
+ if matchIntro and now>=introUntil then
+  for player,data in pairs(users) do
+   if data.side~=0 then player:SetAttribute("MatchPreparing",nil) end
+  end
+  matchIntro=nil
  end
  local paused=practicePaused()
  if paused then suspendPracticeTimers(dt) else updateDraft(now); arcade:update(now) end
@@ -1307,7 +1340,7 @@ connect(RunService.Heartbeat,function(dt)
   arcade:chaosUpdate(math.min(dt,0.1),now,participants,world,live)
   if live then arcade:chaosStep(math.min(dt,0.1),now,participants,world) end
  end
- local gravityFactor=arcade:gravity(now)
+ local gravityFactor=rematch and 1 or arcade:gravity(now)
  if ball.live and gravityFactor~=(ball.arcadeGravity or 1) then
   ball.flightGravity=(ball.flightGravity or GRAVITY)*gravityFactor/(ball.arcadeGravity or 1)
   ball.arcadeGravity=gravityFactor
@@ -1324,7 +1357,7 @@ connect(RunService.Heartbeat,function(dt)
   d.stamina=math.min(100,d.stamina+(recovered-d.stamina)*(1+((d.powerups and d.powerups.regen) or 0)))
   local r,h=rootOf(p)
   if r and h and h.Health>0 then
-   applyEnvironmentGravity(p,r)
+   applyEnvironmentGravity(p,r,environmentGravityScale*gravityFactor)
    local effect=d.powerupRally
    local camper=false
    if ball.live and d.side~=0 and Powerups.has(d.powerups,"kitchenCamper") then
@@ -1710,6 +1743,8 @@ function api:voteRematch(player,id,choice,sessionId)
    member.Character:SetAttribute("ChargedShotReadyAt",0)
   end
   advanceMatchSession(member)
+  member:SetAttribute("MatchPreparing",true)
+  if member.Character then member.Character:SetAttribute("PaddleUpSpawnSession",member:GetAttribute("MatchSessionId")) end
  end
  botSlowUntil=0; botStunUntil=0; botReactAt=0; botThinkAt=0; botSwingAt=0
  rosterChanged(false,true)

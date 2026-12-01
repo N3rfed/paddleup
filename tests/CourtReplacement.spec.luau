@@ -37,6 +37,7 @@ return function(source,modules)
  local rewardRuns={}
  local progression={}
  local mocked=table.clone(modules)
+ mocked.PracticePartner={new=function(root) return {model=Instance.new("Model",root),pose=function() end,show=function() end} end}
  mocked.MatchRewards={new=function(service)
   assert(service==progression,"Courts share the profile service")
   local run={begins=0}
@@ -52,7 +53,7 @@ return function(source,modules)
  mocked.CourtEnvironments={valid=function(name) return name=="Rooftop" or name=="Moon" end,
   new=function() return {active="Rooftop",set=function(self,name) self.active=name end,destroy=function() end} end}
  mocked.CourtPickups={new=function() return {slots={},bursts={},reset=function() end,update=function() end} end}
- local scriptMock={Parent={WaitForChild=function(_,name) return name end}}
+ local scriptMock={Parent={PracticePartner="PracticePartner",WaitForChild=function(_,name) return name end}}
  local shared={WaitForChild=function(_,name) return name end}
  local services={Players=players,RunService={Heartbeat=heartbeat},ReplicatedStorage={WaitForChild=function() return shared end}}
  local environment=setmetatable({script=scriptMock,require=function(name) return assert(mocked[name],name) end,

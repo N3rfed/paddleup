@@ -22,6 +22,8 @@ return function(Arcade,Deck)
     assert(engine:reach(a,now)==1.75 and engine:reach(b,now)==1.75)
    elseif event.name=="GRAVITY SURGE" then
     assert(engine:gravity(now)==0.4 and engine:gravity(now+8)==1)
+   elseif event.name=="HIGH GRAVITY" then
+    assert(engine:gravity(now)==1.25 and engine:gravity(now+8)==1)
    elseif event.name=="LIGHTS OUT" then
     assert(engine:snapshot(a,now).glow and not engine:snapshot(a,now+8).glow)
    else
@@ -38,7 +40,7 @@ return function(Arcade,Deck)
    now+=20
   end
   local count=0; for _ in pairs(seen) do count+=1 end
-  assert(count==5,"All five Chaos events occur")
+  assert(count==6,"All six Arcade events occur")
   engine:reset()
   for _=1,12 do assert(engine:chaosGift(a,0),"Every rally adds a real power even with full slots") end
   local snapshot=engine:snapshot(a,0)
@@ -52,7 +54,7 @@ return function(Arcade,Deck)
   assert(engine:snapshot(a,11).slots[1].cooldown==Deck.CHAOS_COOLDOWN,"Practice pause preserves cooldown")
   engine:reset()
   assert(not engine:snapshot(a,0).chaos and #world:GetChildren()==0,"Leaving/reset clears events and hazards")
-  return "Five Chaos events, both-team effects, no consecutive repeats, hazard bounds/cleanup, stacking rewards, cooldowns and pause passed"
+  return "Six Arcade events, both-team effects, no consecutive repeats, hazard bounds/cleanup, stacking rewards, cooldowns and pause passed"
  end)
  engine:reset(); world:Destroy(); assert(ok,result); return result
 end

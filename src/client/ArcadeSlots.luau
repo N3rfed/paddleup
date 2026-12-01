@@ -60,7 +60,11 @@ function Slots.start(player,network)
   buttons[index]={button=button,frame=frame,icon=icon,timer=timer,status=status,count=count,segments=segments}
   button.Activated:Connect(function() activate(index) end)
  end
- network:WaitForChild("State").OnClientEvent:Connect(function(data) state=data.arcade; received=os.clock() end)
+ player:GetAttributeChangedSignal("MatchSessionId"):Connect(function() state=nil end)
+ network:WaitForChild("State").OnClientEvent:Connect(function(data)
+  if data.matchSessionId~=player:GetAttribute("MatchSessionId") then return end
+  state=data.arcade; received=os.clock()
+ end)
  UIS.InputBegan:Connect(function(input,processed)
   if processed or UIS:GetFocusedTextBox() then return end
   if input.KeyCode==Enum.KeyCode.Q then activate(1) elseif input.KeyCode==Enum.KeyCode.E then activate(2) end
@@ -81,14 +85,14 @@ function Slots.start(player,network)
   end
   local camera=workspace.CurrentCamera
   if camera then bannerScale.Scale=math.min(1,(camera.ViewportSize.X-32)/320) end
-  glow.Enabled=state~=nil and state.glow==true
+  glow.Enabled=allowed() and state.dim==true or false
   local ball=workspace:FindFirstChild("LocalPickleball")
   if ball and (not lamp or lamp.Parent~=ball) then
    if lamp then lamp:Destroy() end
    lamp=Instance.new("PointLight",ball); lamp.Name="ArcadeBallLight"; lamp.Color=Color3.fromRGB(157,229,255); lamp.Range=14; lamp.Brightness=3
   end
   if lamp then
-   lamp.Enabled=glow.Enabled
+   lamp.Enabled=allowed() and state.glow==true or false
    lamp.Range=state and state.lightRange or 14
    lamp.Brightness=state and state.lightBrightness or 3
   end

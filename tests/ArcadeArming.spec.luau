@@ -35,6 +35,14 @@ return function(Arcade,source)
  launch(Vector3.new(0,188,-20),Vector3.new(0,181.7,28),false,false,false,0)
  assert(activations==1,"Ordinary returns never retrigger armed powers")
  assert(#engine:activateArmed(p,21,1,{enemy},root,nil,true)==0,"Armed activation is consumed once")
+ for _,base in ipairs({45,40.5}) do
+  engine:reset()
+  engine:choose(p,{{id="zeroG"}},"zeroG",0); engine:arm(p,1,0)
+  env.GRAVITY=base; ball.live=false
+  env.activateArmedPowers=function(now) engine:activateArmed(p,now,1,{enemy},root,nil) end
+  launch(Vector3.new(0,184,46),Vector3.new(0,181.7,-28),false,false,false,0)
+  assert(math.abs(ball.flightGravity-base*0.4)<0.001,"First serve is solved with the armed gravity modifier")
+ end
  engine:reset()
  engine:choose(p,offer,"speedCleats",0,true); engine:arm(p,1,0)
  engine:choose(enemy,offer,"bigPaddle",0,true); engine:arm(enemy,1,0)

@@ -75,7 +75,7 @@ function Overview.start(player,network)
    while token==request and not preloaded and os.clock()<assetDeadline do task.wait(0.1) end
    if token~=request then return end
    RunService.RenderStepped:Wait(); RunService.RenderStepped:Wait()
-   if token==request then network:WaitForChild("IntroReady"):FireServer(data.id) end
+   if token==request then network:WaitForChild("IntroReady"):FireServer(data.id,player.Character) end
   end)
  end
  local function showOverview(data)

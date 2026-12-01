@@ -1,5 +1,5 @@
 -- Real environment routing with detached scenery and storage; no live DataModel changes.
-return function(source)
+return function(source,Maps)
  local storage=Instance.new("Folder")
  local roots={}
  local function root()
@@ -15,7 +15,7 @@ return function(source)
   return model
  end}
  setfenv(chunk,setmetatable({game={GetService=function() return storage end},
-  script={Parent={WaitForChild=function(_,name) return name end}},require=function(name) assert(name=="MoonEnvironment"); return moon end}, {__index=getfenv()}))
+  script={Parent={WaitForChild=function(_,name) return name end}},require=function(name) if name=="MapCatalog" then return Maps end; assert(name=="MoonEnvironment"); return moon end}, {__index=getfenv()}))
  local Environments=chunk()
  local first,second=Environments.new(root(),4096,false),Environments.new(root(),8192,false)
  local ok,err=pcall(function()

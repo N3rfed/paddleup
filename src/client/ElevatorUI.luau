@@ -112,7 +112,7 @@ function UI.start(player,network)
   classic.Active=voting and party.allowed.Classic==true and not (mine and mine.vote)
   chaos.Active=voting and party.allowed.Chaos==true and not (mine and mine.vote)
   classic.BackgroundTransparency=classic.Active and 0 or 0.65; chaos.BackgroundTransparency=chaos.Active and 0 or 0.65
-  classic.Text="Classic  /  "..party.counts.Classic; chaos.Text="Chaotic  /  "..party.counts.Chaos
+  classic.Text="Classic  /  "..party.counts.Classic; chaos.Text="Arcade  /  "..party.counts.Chaos
   status.Text=voting and "VOTE / "..math.max(0,math.ceil(party.endsAt-workspace:GetServerTimeNow())).."s"
    or party.count<party.capacity and "Waiting for friends or invited solo players"
    or party.ready.."/"..party.capacity.." READY"

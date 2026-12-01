@@ -3,14 +3,16 @@ return function(source)
  local last=assert(source:find("local function updateQueue()",first,true))
  local players={}
  local a,b={Parent=players},{Parent=players}
+ function a:SetAttribute(name,value) self[name]=value end
+ b.SetAttribute=a.SetAttribute
  local group={players={a,b},format="1V1",mode="Chaos",map="Moon",modifier="LowGravity"}
  local pending=group
  local owners={[a]=0,[b]=0}
  local entered,notifications={},{}
  local failed=false
- local controller={enter=function(_,player,format,mode,map,modifier)
+ local controller={prepareMap=function(_,map) assert(map=="Moon") end,enter=function(_,player,format,mode,map,modifier)
   assert(format=="1V1" and mode=="Chaos" and map=="Moon" and modifier=="LowGravity")
-  assert(notifications[player]=="Cancelled")
+  assert(notifications[player]=="Cancelled" and player.MatchPreparing)
   if failed then return false end
   table.insert(entered,player); return true
  end}

@@ -1,7 +1,9 @@
 return function(MatchIntro)
  local parent=Instance.new("Folder")
  local signal=Instance.new("BindableEvent")
- local player={UserId=42,WaitForChild=function() return parent end}
+ local attributes=Instance.new("BindableEvent",parent)
+ local player={UserId=42,WaitForChild=function() return parent end,
+  GetAttribute=function() return nil end,GetAttributeChangedSignal=function() return attributes.Event end}
  local network={WaitForChild=function() return {OnClientEvent=signal.Event,FireServer=function() end} end}
  local ok,err=pcall(function()
   assert(MatchIntro.countdown(3.1)==nil)
@@ -97,13 +99,15 @@ return function(MatchIntro)
    task.wait(0.1)
    assert(not gui:FindFirstChild("TeamReveal"),"Countdown clears when play unlocks")
   end
-  local pending={id=6,loading=true,endsAt=workspace:GetServerTimeNow()+3,home={member(42)},away={member(2)}}
+  attributes:Fire(); task.wait()
+  local pending={id=6,loading=true,environment="Moon",endsAt=workspace:GetServerTimeNow()+3,home={member(42)},away={member(2)}}
   signal:Fire({matchIntro=pending}); task.wait()
   local cover=assert(gui:FindFirstChild("PreparingCourt"))
+  assert(cover.Visible,"Preparation covers the gameplay camera")
   signal:Fire({matchIntro=pending}); task.wait()
   assert(gui.PreparingCourt==cover,"Loading snapshots do not restart preparation")
   signal:Fire({}); task.wait()
-  assert(not gui:FindFirstChild("PreparingCourt") and not gui:FindFirstChild("TeamReveal"),"Leaving clears both loading and VS UI")
+  assert(not cover.Visible and not gui:FindFirstChild("TeamReveal"),"Leaving clears both loading and VS UI")
  end)
  parent:Destroy(); signal:Destroy()
  assert(ok,err)

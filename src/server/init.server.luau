@@ -64,6 +64,7 @@ local function runtime(id)
  local cleanup={}
  local ok,result=pcall(CourtSession.new,{id=id,height=id*4096,root=court,network=folder,owner=owner,progression=progression,
   onRematchDeclined=function(roster,departing) returnAfterMatch(id,roster,departing) end,
+  onIntroTimeout=function(roster) returnAfterMatch(id,roster,nil,"Match preparation timed out. Please queue again.") end,
   track=function(callback) table.insert(cleanup,callback) end})
  if not ok then
   for index=#cleanup,1,-1 do pcall(cleanup[index]) end
@@ -86,13 +87,14 @@ local function lobby(player,message)
  if player.Parent~=Players then return end
  move(player,0)
  runtimes[0]:enter(player,"Lobby")
+ player:SetAttribute("MatchPreparing",nil)
  if message then session:FireClient(player,false,message) end
 end
-returnAfterMatch=function(id,roster,departing)
+returnAfterMatch=function(id,roster,departing,message)
  local match=elevatorService and elevatorService.matches[id]
  if match then elevatorService:cancelTarget(match); elevatorService.matches[id]=nil end
  for player in pairs(roster) do
-  if player~=departing and owners[player]==id then lobby(player) end
+  if player~=departing and owners[player]==id then lobby(player,message) end
  end
 end
 local function freeSlot()
@@ -107,11 +109,10 @@ local function dispatchQueue()
  if not group then return end
  reservedSlots[id]=true
  -- Prepare the destination before moving any players. Failure leaves the group in the lobby.
- local ok,err=pcall(runtime,id)
+ local ok,err=pcall(function() runtime(id):prepareMap(group.map) end)
  if not ok then
   reservedSlots[id]=nil
   warn("Court initialization failed: "..tostring(err))
-  if roots[id] then roots[id]:Destroy(); roots[id]=nil end
   for _,player in ipairs(group.players) do
    queueRemote:FireClient(player,{stage="Cancelled"})
    lobby(player,"The court could not start. Please queue again.")
@@ -123,6 +124,7 @@ local function dispatchQueue()
    assert(player.Parent==Players and owners[player]==0,"A queued player left")
   end
   for _,player in ipairs(group.players) do
+   player:SetAttribute("MatchPreparing",true)
    queueRemote:FireClient(player,{stage="Cancelled"})
    move(player,id)
    assert(runtimes[id]:enter(player,group.format,group.mode,group.map,group.modifier),"Admission rejected")
@@ -203,6 +205,7 @@ connect(session.OnServerEvent,function(player,mode,id,choice,sessionId)
  end
  move(player,id)
  runtimes[id]:enter(player,mode)
+ player:SetAttribute("MatchPreparing",nil)
 end)
 connect(queueRemote.OnServerEvent,function(player,action,a,b)
  if closing or owners[player]==nil then return end
@@ -233,10 +236,11 @@ local function startElevatorMatch(group)
    failure="The party changed before the match could start. Please try again."
    assert(#group.players==setup.players[group.format] and group.valid(),"Elevator party lost its roster")
    for _,p in ipairs(group.players) do
-    assert(p.Parent==Players and owners[p]==0 and p.Character,"Party changed before arrival")
+    assert(p.Parent==Players and owners[p]==0,"Party changed before arrival")
    end
    failure="The selected court could not start the match. Please try again."
    for _,p in ipairs(group.players) do
+    p:SetAttribute("MatchPreparing",true)
     queue:remove(p); move(p,id)
     assert(court:enter(p,group.format,group.mode,group.map,group.modifier,true),"Admission rejected")
    end

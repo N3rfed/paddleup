@@ -8,7 +8,6 @@ Setup.modes={Classic=true,Chaos=true}
 function Setup.valid(mode,map,modifier)
  if not Setup.modes[mode] or (map~="Rooftop" and map~="Moon") then return false end
  if mode=="Classic" then return modifier=="None" end
- if mode=="Chaos" then return modifier=="LowGravity" end
  return modifier=="None" or modifier=="LowGravity"
 end
 return Setup

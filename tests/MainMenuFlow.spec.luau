@@ -37,7 +37,7 @@ return function(Flow)
   assert(not panel:FindFirstChild("LowGravity"),"Classic has no modifier")
   data.mode="Chaos"; data.modifier="LowGravity"; data.roster[2].modifier="LowGravity"
   receive({stage="Cancelled"}); receive(data)
-  assert(not panel.LowGravity.Selectable and panel.LowGravity.Title.Text:find("ON",1,true),"Renamed Arcade retains required Low Gravity")
+  assert(panel.LowGravity.Selectable and panel.LowGravity.Title.Text:find("ON",1,true),"Arcade exposes the optional Low Gravity vote")
   data.stage="Reveal"; data.candidates={"Rooftop","Moon"}; data.map="Moon"; data.revealAt=now; data.revealEndsAt=now+4
   receive(data)
   assert(not panel.Moon.Selectable and not panel.Rooftop.Selectable,"Reveal locks map inputs")

@@ -144,6 +144,15 @@ return function(source,modules)
    and rewardRuns[1].begins==begins+1 and #returns==0,"Unanimous acceptance starts exactly one fresh game")
   assert(a:GetAttribute("CourtSide")==side and a:GetAttribute("CourtSlot")==slot
    and a:GetAttribute("CourtEnvironment")=="Rooftop" and a:GetAttribute("MatchVariant")=="Classic","Preserve court and assignments")
+  local intro=assert(delivered[a].State.data.matchIntro)
+  assert(intro.loading)
+  for _,p in ipairs({a,b}) do
+   local c=Instance.new("Model",roots[1])
+   Instance.new("Part",c).Name="HumanoidRootPart"; Instance.new("Humanoid",c)
+   p.Character=c; p.CharacterAdded:Fire(c)
+   network.IntroReady.OnServerEvent:Fire(p,intro.id,c)
+  end
+  heartbeat:Fire(0.1)
   now+=12; heartbeat:Fire(0.1)
   assert(delivered[a].State.data.serveReady,"The rematch reaches its first serve")
   id,sessionId=completed(first,a)

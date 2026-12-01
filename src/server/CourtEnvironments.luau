@@ -15,13 +15,18 @@ function Environments.new(root,height,preview)
  local cache=Instance.new("Folder"); cache.Name="CourtEnvironmentCache"; cache.Parent=game:GetService("ServerStorage")
  self.cache=cache
  local rooftop=Instance.new("Model"); rooftop.Name="RooftopEnvironment"
+ local geometry=0
  for _,item in ipairs(root:GetChildren()) do
+  if shared[item.Name] then item:SetAttribute("IntroCourtGeometry",true); geometry+=1 end
   if not shared[item.Name] then item.Parent=rooftop
   elseif item:IsA("BasePart") then
    self.colors[item]={color=item.Color,material=item.Material}
    item:SetAttribute("ShopCourtBaseColor",item.Color); item:SetAttribute("ShopCourtBaseMaterial",item.Material.Name)
   end
  end
+ root:SetAttribute("ExpectedCourtGeometry",geometry)
+ rooftop.ModelStreamingMode=Enum.ModelStreamingMode.Atomic
+ rooftop:SetAttribute("ExpectedDescendants",#rooftop:GetDescendants())
  rooftop.Parent=root; self.rooftop=rooftop
  root:SetAttribute("Environment","Rooftop"); root:SetAttribute("EnvironmentTitle","SKYLINE CLUB")
 

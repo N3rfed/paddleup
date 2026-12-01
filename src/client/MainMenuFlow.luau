@@ -195,10 +195,10 @@ function Flow.start(player,network,panel,status)
   if buttons.LowGravity then
    local modifier=stage=="Reveal" and group.modifier or (own and own.modifier or group.modifier)
    buttons.LowGravity.Title.Text="LOW GRAVITY  /  "..(modifier=="LowGravity" and "ON" or "OFF")
-   buttons.LowGravity.Detail.Text=stage=="Reveal" and "Match setting" or "Always on in Arcade"
-   buttons.LowGravity.Active=stage=="Setup" and mode=="Arcade"; buttons.LowGravity.Selectable=buttons.LowGravity.Active
+   buttons.LowGravity.Detail.Text=stage=="Reveal" and "Match setting" or "Optional match setting"
+   buttons.LowGravity.Active=stage=="Setup" and mode=="Chaos"; buttons.LowGravity.Selectable=buttons.LowGravity.Active
   end
-  status.Text=mode=="Arcade" and "Choose Low Gravity before picking your map."
+  status.Text=mode=="Chaos" and "Optional Low Gravity vote closes when everyone picks a map."
    or "Starts when everyone picks a map. Tied maps enter a random draw."
   timer()
  end
@@ -262,10 +262,10 @@ function Flow.start(player,network,panel,status)
    end
    local footerY=416
    if mode~="Classic" then
-    button("LowGravity","","Required for Arcade",footerY,function()
+    button("LowGravity","","Optional match setting",footerY,function()
      local own=ownVote(); local modifier=own and own.modifier or "None"
      queue:FireServer("Vote",nil,modifier=="LowGravity" and "None" or "LowGravity")
-    end,stage=="Setup" and mode=="Arcade",cyan)
+    end,stage=="Setup" and mode=="Chaos",cyan)
     footerY+=78
    end
    button("CancelQueue","LEAVE QUEUE","Return to game modes",footerY,function() queue:FireServer("Cancel") end,true,pink)

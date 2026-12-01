@@ -38,11 +38,11 @@ local function hazardModel(world,name,id,position,width,depth)
  return root
 end
 function Arcade.new(random,height)
- return setmetatable({height=height or 0,random=random or Random.new(),players={},hazards={},zeroUntil=0,glowUntil=0},Arcade)
+ return setmetatable({height=height or 0,random=random or Random.new(),players={},hazards={},zeroUntil=0,highGravityUntil=0,glowUntil=0},Arcade)
 end
 function Arcade:reset()
  for _,hazard in ipairs(self.hazards) do if hazard.part then hazard.part:Destroy() end end
- table.clear(self.players); table.clear(self.hazards); self.zeroUntil=0; self.glowUntil=0
+ table.clear(self.players); table.clear(self.hazards); self.zeroUntil=0; self.highGravityUntil=0; self.glowUntil=0
  self.remaining=self.random:NextInteger(2,4)
  self.chaosElapsed=0; self.chaosNext=4; self.chaosEvent=nil
  self.chaosGravity=1
@@ -140,7 +140,10 @@ end
 function Arcade:swingScale(player,now)
  return Deck.chaosValues(self:data(player).levels).swing*(self:effect(player,"speedCleats",now) and Deck.SPEED_SWING_SCALE or 1)
 end
-function Arcade:gravity(now) return math.min(self.chaosGravity or 1,now<self.zeroUntil and 0.4 or 1) end
+function Arcade:gravity(now)
+ local low=math.min(self.chaosGravity or 1,now<self.zeroUntil and 0.4 or 1)
+ return low*(now<self.highGravityUntil and 1.25 or 1)
+end
 function Arcade:arm(player,index,now)
  if type(index)~="number" or index%1~=0 or index<1 or index>2 then return nil end
  self:empty(player,now)
@@ -183,16 +186,20 @@ function Arcade:activate(player,index,now,side,opponents,root,world,chaos)
  local duration=card.duration==0 and 15 or card.duration
  slot.cooldownDuration=chaos and Deck.CHAOS_COOLDOWN or Deck.COOLDOWN
  slot.activeUntil=now+duration; slot.readyAt=slot.activeUntil+slot.cooldownDuration; slot.duration=duration
- if card.id~="smallPaddle" then data.effects[card.id]=slot.activeUntil end
+ if card.id~="smallPaddle" then data.effects[card.id]=math.max(data.effects[card.id] or 0,slot.activeUntil) end
  if card.id=="smallPaddle" then
-  for _,opponent in ipairs(opponents) do self:data(opponent).effects.smallPaddle=now+Deck.SMALL_PADDLE_SECONDS end
+  for _,opponent in ipairs(opponents) do
+   local effects=self:data(opponent).effects
+   effects.smallPaddle=math.max(effects.smallPaddle or 0,now+Deck.SMALL_PADDLE_SECONDS)
+  end
  elseif card.id=="zeroG" then self.zeroUntil=math.max(self.zeroUntil,slot.activeUntil)
  elseif card.id=="glowBall" then self.glowUntil=math.max(self.glowUntil,slot.activeUntil)
  elseif card.id=="dropPickles" or card.id=="slipStream" then
   for i=1,(card.id=="dropPickles" and 3 or 1) do
    local position=Vector3.new(math.clamp(root.Position.X+(i-2)*6,-16,16),181.4+self.height,-side*self.random:NextNumber(12,32))
    local part=hazardModel(world,card.name,card.id,position,card.id=="dropPickles" and 1.5 or 10,card.id=="dropPickles" and 3 or 12)
-   table.insert(self.hazards,{part=part,position=position,side=-side,expires=slot.activeUntil,kind=card.id})
+   table.insert(self.hazards,{part=part,position=position,side=-side,expires=slot.activeUntil,kind=card.id,
+    halfWidth=card.id=="slipStream" and part.Size.X/2 or nil,halfDepth=card.id=="slipStream" and part.Size.Z/2 or nil})
   end
  end
  return card
@@ -221,8 +228,9 @@ function Arcade:touch(key,side,position,now,grounded)
  for index,hazard in ipairs(self.hazards) do
   if grounded~=false and now>=(hazard.armsAt or -math.huge) and now<hazard.expires and hazard.side==side then
    local offset=Vector3.new(position.X-hazard.position.X,0,position.Z-hazard.position.Z)
-   local inZone=hazard.halfSize and math.abs(offset.X)<=hazard.halfSize and math.abs(offset.Z)<=hazard.halfSize
-    or not hazard.halfSize and offset.Magnitude<=Deck.HAZARD_RADIUS
+   local width,depth=hazard.halfWidth or hazard.halfSize,hazard.halfDepth or hazard.halfSize
+   local inZone=width and math.abs(offset.X)<=width and math.abs(offset.Z)<=depth
+    or not width and offset.Magnitude<=Deck.HAZARD_RADIUS
    if inZone then
     table.remove(self.hazards,index)
     hazard.part:Destroy()
@@ -306,6 +314,7 @@ function Arcade:chaosStep(dt,now,participants,world)
   {id="zeroG",name="GRAVITY SURGE",detail="Extra-low gravity for everyone"},
   {id="glowBall",name="LIGHTS OUT",detail="Follow the glowing ball"},
   {id="pickles",name="PICKLE STORM",detail="Watch your step on both sides"},
+  {id="highGravity",name="HIGH GRAVITY",detail="Gravity is 25% stronger for everyone"},
  }
  local index=self.random:NextInteger(1,self.chaosEvent and #events-1 or #events)
  if self.chaosEvent and index>=self.chaosEvent.index then index+=1 end
@@ -316,6 +325,7 @@ function Arcade:chaosStep(dt,now,participants,world)
   if event.id=="speedCleats" or event.id=="bigPaddle" then effects[event.id]=math.max(effects[event.id] or 0,endsAt) end
  end
  if event.id=="zeroG" then self.zeroUntil=math.max(self.zeroUntil,endsAt)
+ elseif event.id=="highGravity" then self.highGravityUntil=endsAt
  elseif event.id=="glowBall" then self.glowUntil=math.max(self.glowUntil,endsAt)
  elseif event.id=="pickles" then
   for _,side in ipairs({-1,1}) do
@@ -331,7 +341,7 @@ function Arcade:chaosStep(dt,now,participants,world)
  return self.chaosEvent
 end
 function Arcade:pause(dt)
- self.zeroUntil+=dt; self.glowUntil+=dt
+ self.zeroUntil+=dt; self.highGravityUntil+=dt; self.glowUntil+=dt
  if self.chaosEvent then self.chaosEvent.endsAt+=dt end
  for _,data in pairs(self.players) do
   if data.chaosHeatReadyAt then data.chaosHeatReadyAt+=dt end
@@ -354,7 +364,7 @@ function Arcade:snapshot(player,now)
  local data=self:data(player)
  local values=Deck.chaosValues(data.levels)
  return {slots=slots,queued=#data.pending,levels=table.clone(data.levels),
-  glow=now<self.glowUntil or (data.levels.glowBall or 0)>0,lightRange=values.lightRange,lightBrightness=values.lightBrightness,zeroG=self:gravity(now)<1,
+  dim=now<self.glowUntil,glow=now<self.glowUntil or (data.levels.glowBall or 0)>0,lightRange=values.lightRange,lightBrightness=values.lightBrightness,zeroG=self:gravity(now)<1,
   chaos=event and {name=event.name,detail=event.detail,remaining=math.max(0,event.endsAt-now)} or nil}
 end
 return Arcade

@@ -206,7 +206,7 @@ function Service:updateParties()
   if party.stage=="Departing" then
    local revision=party.revision
    local group={players=table.clone(party.players),format=party.config.format,mode=party.mode,map=party.map,
-    modifier=party.mode=="Chaos" and "LowGravity" or "None",
+    modifier="None",
     valid=function()
      if self.closed or party.revision~=revision or party.stage~="Departing" then return false end
      for _,p in ipairs(party.players) do if self.members[p]~=party then return false end end

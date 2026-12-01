@@ -61,7 +61,7 @@ return function(source,Party,Queue,Config)
  positions.onRequest(c,"MapVote",{revision=revision,map="Moon"})
  s:update()
  assert(positions.group and positions.group.map=="Moon" and positions.group.mode=="Chaos"
-  and #positions.group.players==2,"Selected map and full party reach admission on the final ballot")
+  and positions.group.modifier=="None" and #positions.group.players==2,"Selected map and full party reach admission on the final ballot")
  players.list=savedPlayers
  assert(not positions.group.valid(),"A changed party invalidates an in-flight admission")
  assert(not s.members[a] and not s.members[c] and party.stage=="Waiting","Failed admission clears the party")

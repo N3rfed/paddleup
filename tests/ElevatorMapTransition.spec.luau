@@ -61,10 +61,11 @@ return function(source,modules)
   workspace={Gravity=196.2,GetServerTimeNow=function() return now end},os={clock=function() return now end}}, {__index=getfenv()})
  local chunk=assert(loadstring(source)); setfenv(chunk,environment)
  local Court=chunk()
- local roots,controllers={},{}
+ local roots,controllers,introTimeouts={},{},{}
  local function court(id)
   local root=Instance.new("Model"); table.insert(roots,root)
-  local controller=Court.new({id=id,height=id*4096,root=root,network=network,progression=progression,owner=function(p) return owners[p] end})
+  local controller=Court.new({id=id,height=id*4096,root=root,network=network,progression=progression,owner=function(p) return owners[p] end,
+   onIntroTimeout=function(roster) table.insert(introTimeouts,roster) end})
   table.insert(controllers,controller)
   return controller
  end
@@ -77,25 +78,57 @@ return function(source,modules)
   return p
  end
  local ok,err=pcall(function()
-  for index,choice in ipairs({
-   {map="Rooftop",variant="Classic",modifier="None"},{map="Rooftop",variant="Chaos",modifier="LowGravity"},
-   {map="Moon",variant="Classic",modifier="None"},{map="Moon",variant="Chaos",modifier="LowGravity"},
-  }) do
-   local map,variant,modifier=choice.map,choice.variant,choice.modifier
-   local first=court(index); local a,b=player(index*2),player(index*2+1)
-   owners[a]=index; owners[b]=index
-   first:prepareMap(map); first:add(a); first:add(b)
-   assert(first:enter(a,"1V1",variant,map,modifier,true))
-   assert(first:enter(b,"1V1",variant,map,modifier,true))
+  local choices={}
+  for _,map in ipairs({"Rooftop","Moon"}) do
+   for _,variant in ipairs({"Classic","Chaos"}) do
+    for _,format in ipairs({"1V1","2V2"}) do
+     table.insert(choices,{map=map,variant=variant,format=format})
+    end
+   end
+  end
+  for index,choice in ipairs(choices) do
+   local map,variant,format=choice.map,choice.variant,choice.format
+   local modifier="None"
+   local first=court(index)
+   local roster={}
+   for seat=1,modules.MatchSetup.players[format] do
+    local p=player(index*10+seat)
+    table.insert(roster,p); owners[p]=index
+    p:SetAttribute("MatchPreparing",true)
+    first:add(p)
+    assert(first:enter(p,format,variant,map,modifier,index%2==0))
+   end
+   local a,b=roster[1],roster[2]
+   local function spawn(p)
+    local c=Instance.new("Model",roots[index])
+    Instance.new("Part",c).Name="HumanoidRootPart"; Instance.new("Humanoid",c)
+    p.Character=c; p.CharacterAdded:Fire(c)
+   end
+   first:prepareMap(map)
    heartbeat:Fire(0.1)
-   local intro=delivered[a].State.data.matchIntro
+   local scale=map=="Moon" and 0.9 or 1
+   assert(delivered[a].State.data.flightGravity==modules.MapCatalog.BallGravity*scale)
+   local intro=assert(delivered[a].State.data.matchIntro)
+   assert(intro.loading and intro.environment==map and not intro.overview)
+   for seat=1,#roster-1 do
+    local p=roster[seat]; spawn(p); network.IntroReady.OnServerEvent:Fire(p,intro.id,p.Character)
+   end
+   now+=5; heartbeat:Fire(0.1)
+   assert(delivered[a].State.data.matchIntro.loading and not delivered[a].State.data.serveReady,"Delayed avatar blocks the whole roster")
+   local last=roster[#roster]; spawn(last)
+   network.IntroReady.OnServerEvent:Fire(last,intro.id-1,last.Character)
+   heartbeat:Fire(0.1)
+   assert(delivered[a].State.data.matchIntro.loading,"Stale readiness is ignored")
+   network.IntroReady.OnServerEvent:Fire(last,intro.id,last.Character)
+   heartbeat:Fire(0.1)
+   intro=delivered[a].State.data.matchIntro
    local peerIntro=delivered[b].State.data.matchIntro
-   assert(intro and peerIntro and intro.id==peerIntro.id and intro.endsAt==now+8,"The whole party gets the original eight-second match intro")
-   assert(not intro.loading and not intro.overview,"Elevator entry has no travel animation or scenery acknowledgment barrier")
+   assert(not intro.loading and intro.startsAt>now and intro.endsAt==peerIntro.endsAt)
+   assert(math.abs(intro.endsAt-intro.startsAt-8)<0.001,"Every client receives the full intro timeline")
    assert(intro.home[1].userId==a.UserId and intro.away[1].userId==b.UserId,"The original intro uses the selected match roster")
    assert(a:GetAttribute("CourtEnvironment")==map and b:GetAttribute("CourtEnvironment")==map,"Every participant enters the same selected map")
    assert(a:GetAttribute("MatchVariant")==variant and b:GetAttribute("MatchVariant")==variant,"Map does not change ruleset")
-   now+=7.9; heartbeat:Fire(0.1)
+   now=intro.endsAt-0.1; heartbeat:Fire(0.1)
    assert(delivered[a].State.data.matchIntro and not delivered[a].State.data.serveReady and not a:GetAttribute("PowerupDraftOpen"),"Gameplay stays gated until the intro ends")
    now+=0.2; heartbeat:Fire(0.1)
    assert(not delivered[a].State.data.matchIntro,"The original intro ends before gameplay begins")
@@ -103,14 +136,17 @@ return function(source,modules)
     assert(a:GetAttribute("PowerupDraftOpen") and delivered[a].Powerup.data.kind=="offer","Existing Chaos draft begins on the selected court")
    else assert(delivered[a].State.data.serveReady,"Classic prepares its serve on the selected court") end
   end
-  local first=court(5); local a,b=player(20),player(21); owners[a]=5; owners[b]=5
+  local first=court(9); local a,b=player(90),player(91); owners[a]=9; owners[b]=9
   assert(not pcall(function() first:prepareMap("Unknown") end),"Invalid maps fail before admission")
   first:add(a); first:add(b)
+  a:SetAttribute("MatchPreparing",true); b:SetAttribute("MatchPreparing",true)
   assert(first:enter(a,"1V1","Classic","Moon","None"))
   assert(first:enter(b,"1V1","Classic","Moon","None"))
   now+=0.1; heartbeat:Fire(0.1)
   local menuIntro=delivered[a].State.data.matchIntro
   assert(menuIntro and menuIntro.loading,"Play menu retains the Moon loading intro")
+  now+=61; heartbeat:Fire(0.1); heartbeat:Fire(0.1)
+  assert(#introTimeouts==1 and introTimeouts[1][a] and introTimeouts[1][b],"Timeout returns the entire stalled roster once")
  end)
  for _,controller in ipairs(controllers) do controller:destroy() end
  for _,root in ipairs(roots) do root:Destroy() end
@@ -119,5 +155,5 @@ return function(source,modules)
   if type(event)=="table" then assert(event.OnServerEvent:count()==0,"Shutdown disconnects every remote") end
  end
  assert(ok,err)
- return "Both selected maps, Classic and Chaos, the original match intro, invalid map rejection, and the Play-menu Moon intro passed"
+ return "Both maps and rulesets, 1v1 and 2v2, delayed characters, stale readiness, shared timing, and gameplay handoff passed"
 end
