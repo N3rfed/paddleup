@@ -6,9 +6,7 @@
     "ReplicatedFirst": {
       "$className": "ReplicatedFirst",
       "$ignoreUnknownInstances": true,
-      "ArrivalLoading": {
-        "$path": "src/loading"
-      }
+      "ArrivalLoading": { "$path": "src/loading" }
     },
     "ReplicatedStorage": {
       "$className": "ReplicatedStorage",
@@ -16,12 +14,8 @@
       "Shared": {
         "$className": "Folder",
         "$ignoreUnknownInstances": true,
-        "MapCatalog": {
-          "$path": "src/server/MapCatalog.luau"
-        },
-        "ArcadeDeck": {
-          "$path": "src/shared/ArcadeDeck.luau"
-        },
+        "MapCatalog": { "$path": "src/server/world/MapCatalog.luau" },
+        "ArcadeDeck": { "$path": "src/shared/ArcadeDeck.luau" },
         "Hello": {
           "$path": "src/shared/Hello.luau",
           "$ignoreUnknownInstances": true,
@@ -44,28 +38,54 @@
             }
           }
         },
-        "MatchRules": {
-          "$path": "src/server/MatchRules.luau"
-        },
-        "MatchSetup": {
-          "$path": "src/server/MatchSetup.luau"
-        },
-        "CosmeticCatalog": {
-          "$path": "src/server/Cosmetics/CosmeticCatalog.luau"
-        },
-        "CosmeticTextures": {
-          "$path": "src/server/Cosmetics/CosmeticTextures.luau"
-        },
-        "CosmeticAssets": {
-          "$path": "src/server/Cosmetics/CosmeticAssets.luau"
-        }
+        "MatchRules": { "$path": "src/server/matchmaking/MatchRules.luau" },
+        "MatchSetup": { "$path": "src/server/matchmaking/MatchSetup.luau" },
+        "CosmeticCatalog": { "$path": "src/server/Cosmetics/CosmeticCatalog.luau" },
+        "CosmeticTextures": { "$path": "src/server/Cosmetics/CosmeticTextures.luau" },
+        "CosmeticAssets": { "$path": "src/server/Cosmetics/CosmeticAssets.luau" }
       }
     },
     "ServerScriptService": {
       "$className": "ServerScriptService",
       "$ignoreUnknownInstances": true,
       "Server": {
-        "$path": "src/server"
+        "$path": "src/server/Server.server.luau",
+        "ArcadePowers": { "$path": "src/server/gameplay/ArcadePowers.luau" },
+        "CitySurroundings": { "$path": "src/server/world/CitySurroundings.luau" },
+        "Comeback": { "$path": "src/server/gameplay/Comeback.luau" },
+        "CosmeticService": { "$path": "src/server/shop/CosmeticService.luau" },
+        "CourtEnvironments": { "$path": "src/server/world/CourtEnvironments.luau" },
+        "CourtPickups": { "$path": "src/server/gameplay/CourtPickups.luau" },
+        "CourtSession": { "$path": "src/server/gameplay/CourtSession.luau" },
+        "CourtsideClub": { "$path": "src/server/world/CourtsideClub.luau" },
+        "DayNightCycle": { "$path": "src/server/world/DayNightCycle.luau" },
+        "ElevatorConfig": { "$path": "src/server/elevators/ElevatorConfig.luau" },
+        "ElevatorGeometry": { "$path": "src/server/elevators/ElevatorGeometry.luau" },
+        "ElevatorParty": { "$path": "src/server/elevators/ElevatorParty.luau" },
+        "ElevatorService": { "$path": "src/server/elevators/ElevatorService.luau" },
+        "Lobby": { "$path": "src/server/world/Lobby.luau" },
+        "LobbyFurniture": { "$path": "src/server/world/LobbyFurniture.luau" },
+        "MapCatalog": { "$path": "src/server/world/MapCatalog.luau" },
+        "MapPreviews": { "$path": "src/server/world/MapPreviews.luau" },
+        "MatchQueue": { "$path": "src/server/matchmaking/MatchQueue.luau" },
+        "MatchRewards": { "$path": "src/server/progression/MatchRewards.luau" },
+        "MatchRules": { "$path": "src/server/matchmaking/MatchRules.luau" },
+        "MatchSetup": { "$path": "src/server/matchmaking/MatchSetup.luau" },
+        "MoonEnvironment": { "$path": "src/server/world/MoonEnvironment.luau" },
+        "Powerups": { "$path": "src/server/gameplay/Powerups.luau" },
+        "PracticeSession": { "$path": "src/server/gameplay/PracticeSession.luau" },
+        "ProgressionConfig": { "$path": "src/server/progression/ProgressionConfig.luau" },
+        "ProgressionRepository": { "$path": "src/server/progression/ProgressionRepository.luau" },
+        "ProgressionRules": { "$path": "src/server/progression/ProgressionRules.luau" },
+        "ProgressionService": { "$path": "src/server/progression/ProgressionService.luau" },
+        "ServeRotation": { "$path": "src/server/gameplay/ServeRotation.luau" },
+        "ShopRules": { "$path": "src/server/shop/ShopRules.luau" },
+        "ShopService": { "$path": "src/server/shop/ShopService.luau" },
+        "Spectator": { "$path": "src/server/matchmaking/Spectator.luau" },
+        "TimeZoneData": { "$path": "src/server/progression/TimeZoneData.luau" },
+        "TimeZones": { "$path": "src/server/progression/TimeZones.luau" },
+        "World": { "$path": "src/server/world/World.luau" },
+        "Cosmetics": { "$path": "src/server/Cosmetics" }
       }
     },
     "StarterPlayer": {
@@ -76,7 +96,38 @@
       "$ignoreUnknownInstances": true,
       "StarterPlayerScripts": {
         "Client": {
-          "$path": "src/client"
+          "$path": "src/client/Client.client.luau",
+          "ArcadeDeckUI": { "$path": "src/client/powerups/ArcadeDeckUI.luau" },
+          "ArcadeLoadout": { "$path": "src/client/powerups/ArcadeLoadout.luau" },
+          "ArcadeSlots": { "$path": "src/client/powerups/ArcadeSlots.luau" },
+          "BallShadow": { "$path": "src/client/gameplay/BallShadow.luau" },
+          "CourtCosmetics": { "$path": "src/client/gameplay/CourtCosmetics.luau" },
+          "CourtView": { "$path": "src/client/gameplay/CourtView.luau" },
+          "DiveController": { "$path": "src/client/gameplay/DiveController.luau" },
+          "ElevatorUI": { "$path": "src/client/lobby/ElevatorUI.luau" },
+          "EnvironmentLighting": { "$path": "src/client/matches/EnvironmentLighting.luau" },
+          "FigmaAssets": { "$path": "src/client/assets/FigmaAssets.luau" },
+          "FigmaHUD": { "$path": "src/client/hud/FigmaHUD.luau" },
+          "FloatingText": { "$path": "src/client/gameplay/FloatingText.luau" },
+          "HitboxOverlay": { "$path": "src/client/gameplay/HitboxOverlay.luau" },
+          "HowToPlay": { "$path": "src/client/lobby/HowToPlay.luau" },
+          "JumpController": { "$path": "src/client/gameplay/JumpController.luau" },
+          "LobbyCamera": { "$path": "src/client/lobby/LobbyCamera.luau" },
+          "LobbyMusic": { "$path": "src/client/lobby/LobbyMusic.luau" },
+          "MainMenu": { "$path": "src/client/lobby/MainMenu.luau" },
+          "MainMenuFlow": { "$path": "src/client/lobby/MainMenuFlow.luau" },
+          "MapThumbnail": { "$path": "src/client/matches/MapThumbnail.luau" },
+          "MatchIntro": { "$path": "src/client/matches/MatchIntro.luau" },
+          "MenuArt": { "$path": "src/client/lobby/MenuArt.luau" },
+          "PowerupArt": { "$path": "src/client/powerups/PowerupArt.luau" },
+          "PowerupBuild": { "$path": "src/client/powerups/PowerupBuild.luau" },
+          "PowerupDraft": { "$path": "src/client/powerups/PowerupDraft.luau" },
+          "PowerupVisuals": { "$path": "src/client/powerups/PowerupVisuals.luau" },
+          "PracticeUI": { "$path": "src/client/matches/PracticeUI.luau" },
+          "ProgressionUI": { "$path": "src/client/progression/ProgressionUI.luau" },
+          "RallyEffects": { "$path": "src/client/gameplay/RallyEffects.luau" },
+          "ShopUI": { "$path": "src/client/shop/ShopUI.luau" },
+          "ShotAnimation": { "$path": "src/client/gameplay/ShotAnimation.luau" }
         }
       }
     }

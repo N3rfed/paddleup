@@ -42,22 +42,22 @@ Exhausted candidates produce a five-second termination notification. All remaini
 ## Files
 
 Created:
-- src/server/ElevatorConfig.luau: centralized assignments, sizes, door hold/tween, poll, offer/mode-vote/map-vote/reveal/overview/termination timings.
-- src/server/ElevatorGeometry.luau: wall opening conversion, recessed cabins, themed interior fittings, capacity signs, contained telescoping doors, and world-space detection bounds.
-- src/server/ElevatorParty.luau: isolated authoritative membership, readiness, preference intersection, voting, and departure state.
-- src/server/ElevatorService.luau: physical occupancy, exclusive memberships, consent offers, original/active/substitute records, and replacement coordination.
-- src/client/ElevatorUI.luau: responsive party, voting, invitations, status/countdown, colorful map cards, live selections, winning-map reveal, and admission fade.
-- src/server/MapCatalog.luau: central map IDs, names, colors, descriptions, and overview camera positions; shared with clients.
-- src/client/MapOverview.luau: selected-environment loading acknowledgement, synchronized four-second camera overview, fades, and camera cleanup.
-- tests/ElevatorParty.spec.luau, tests/ElevatorService.spec.luau, tests/ElevatorGeometry.spec.luau, tests/CourtReplacement.spec.luau, tests/ElevatorMapTransition.spec.luau.
-- ELEVATOR_PARTIES.md: inspection, implementation, setup, evidence, and remaining verification.
+- src/server/elevators/ElevatorConfig.luau: centralized assignments, sizes, door hold/tween, poll, offer/mode-vote/map-vote/reveal/overview/termination timings.
+- src/server/elevators/ElevatorGeometry.luau: wall opening conversion, recessed cabins, themed interior fittings, capacity signs, contained telescoping doors, and world-space detection bounds.
+- src/server/elevators/ElevatorParty.luau: isolated authoritative membership, readiness, preference intersection, voting, and departure state.
+- src/server/elevators/ElevatorService.luau: physical occupancy, exclusive memberships, consent offers, original/active/substitute records, and replacement coordination.
+- src/client/lobby/ElevatorUI.luau: responsive party, voting, invitations, status/countdown, colorful map cards, live selections, winning-map reveal, and admission fade.
+- src/server/world/MapCatalog.luau: central map IDs, names, colors, descriptions, and overview camera positions; shared with clients.
+- Former MapOverview module: selected-environment loading acknowledgement, synchronized four-second camera overview, fades, and camera cleanup.
+- tests/elevators/ElevatorParty.spec.luau, tests/elevators/ElevatorService.spec.luau, tests/elevators/ElevatorGeometry.spec.luau, tests/gameplay/CourtReplacement.spec.luau, tests/elevators/ElevatorMapTransition.spec.luau.
+- docs/ELEVATOR_PARTIES.md: inspection, implementation, setup, evidence, and remaining verification.
 
 Modified:
-- src/server/MatchQueue.luau: invitation reservation/release and dispatch exclusion while reserved.
-- src/server/CourtSession.luau: replacement pause/resume, exact-seat admission, paused deadlines, and cleanup.
-- src/server/init.server.luau: Elevator remote, coordinator startup, shared court admission, tracked departures, and termination cleanup.
-- src/client/init.client.luau: additional UI startup.
-- src/client/MatchIntro.luau: delegates elevator overview packets; existing Play-menu VS/loading presentation remains.
+- src/server/matchmaking/MatchQueue.luau: invitation reservation/release and dispatch exclusion while reserved.
+- src/server/gameplay/CourtSession.luau: replacement pause/resume, exact-seat admission, paused deadlines, and cleanup.
+- src/server/Server.server.luau: Elevator remote, coordinator startup, shared court admission, tracked departures, and termination cleanup.
+- src/client/Client.client.luau: additional UI startup.
+- src/client/matches/MatchIntro.luau: delegates elevator overview packets; existing Play-menu VS/loading presentation remains.
 - default.project.json: shared map catalog mapping.
 
 No Play-menu implementation, MatchSetup rules, Classic/Chaos mechanics modules, progression, XP, shop, check-in, or Spectator module was changed.

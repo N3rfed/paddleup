@@ -20,7 +20,7 @@ Spectate uses the elevated court camera and never automatically promotes viewers
 Return to Lobby (M on keyboard, or the exit button) releases the court slot.
 Respawns preserve the chosen role. All testers must join the same Roblox server.
 
-Lobby geometry lives in src/server/Lobby.luau, separate from the rooftop World.
+Lobby geometry lives in src/server/world/Lobby.luau, separate from the rooftop World.
 The versioned lobby expands the original floor area by 32.4%, keeping the arrival
 point and relative area layout. LobbyFurniture.luau supplies cloned, anchored
 furniture and decorations for the Main Lounge, Cafe Seating, Window Conversation,
@@ -130,11 +130,11 @@ Accepted contacts reconcile the animation without replaying it.
 Each on-court bounce plays a separate, softer, lower-pitched voice of the
 existing pickleball sample, configured as `pickleball bounce` in the project.
 
-- `src/server/init.server.luau`: ball simulation, hit validation, scoring,
+- `src/server/Server.server.luau`: ball simulation, hit validation, scoring,
   abilities, player slots, and practice partner.
-- `src/server/World.luau`: repeat-safe rooftop, court, pool, lounge, and skyline.
-- `src/client/init.client.luau`: input, camera, ball visuals, landing assist, HUD.
-- `src/client/DiveController.luau`: smooth dive movement,
+- `src/server/world/World.luau`: repeat-safe rooftop, court, pool, lounge, and skyline.
+- `src/client/Client.client.luau`: input, camera, ball visuals, landing assist, HUD.
+- `src/client/gameplay/DiveController.luau`: smooth dive movement,
   avatar pose, and recovery.
 
 Build with `rojo build -o PaddleUp.rbxlx`, or sync with `rojo serve`.
@@ -157,7 +157,7 @@ ball/trail cue. Players gain paddle charge sparks, brief contact highlights,
 swing trails, and dive/movement streaks; the practice partner also shows hit
 effects. These client-side visuals leave physics and hit validation unchanged,
 limit temporary effects, and clean up after rallies and character removal.
-`src/client/RallyEffects.luau` owns these effects and their speed palette.
+`src/client/gameplay/RallyEffects.luau` owns these effects and their speed palette.
 
 Developer overlay: press Home to toggle player hitboxes and the UI legend.
 Gold is normal hit reach, green is perfect-hit distance, blue is the overhead

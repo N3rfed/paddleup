@@ -13,5 +13,5 @@ for(const [key,file] of Object.entries(files)) {
  index++;
 }
 fs.writeFileSync(path.join(root,'manifest.json'),JSON.stringify(manifest,null,2)+'\n');
-fs.writeFileSync('tmp/vs-contact-sheet.png',new Resvg(`<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="900"><rect width="1500" height="900" fill="#10132e"/>${tiles}</svg>`).render().asPng());
+fs.mkdirSync('tmp',{recursive:true});fs.writeFileSync('tmp/vs-contact-sheet.png',new Resvg(`<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="900"><rect width="1500" height="900" fill="#10132e"/>${tiles}</svg>`).render().asPng());
 console.log(manifest);

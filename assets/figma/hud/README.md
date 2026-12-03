@@ -6,7 +6,7 @@ The HUD uses clean background images with live Roblox text and stamina fill.
 - Stamina source: Bottom HUD.svg. The generated background retains only the panel outline, cropped to 523 × 87.
 - Serving sources: serving-home-2 1.svg and serving-away-1 1.svg. Generated backgrounds omit outlined text; Roblox displays the live server number.
 
-Editable SVGs and Roblox-ready PNG exports are in generated/. Original source files are preserved. When editing those exports, keep live text and stamina fill out of the images. Reupload changed PNGs and update src/client/FigmaAssets.luau.
+Editable SVGs and Roblox-ready PNG exports are in generated/. Original source files are preserved. When editing those exports, keep live text and stamina fill out of the images. Reupload changed PNGs and update src/client/assets/FigmaAssets.luau.
 
 Current image IDs:
 - score: 126088112217729

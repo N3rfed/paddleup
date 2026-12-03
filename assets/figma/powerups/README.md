@@ -2,7 +2,7 @@
 
 These SVG originals are the source of truth for powerup artwork. Roblox uses the
 transparent PNG conversions in `generated/`; `manifest.json` records their sources
-and dimensions. Runtime asset IDs are registered in `src/client/FigmaAssets.luau`.
+and dimensions. Runtime asset IDs are registered in `src/client/assets/FigmaAssets.luau`.
 
 `card_selected.svg` and `card_notselected.svg` include example powerup icons,
 names, and placeholder descriptions. Their reusable `generated/cardFrame*.svg`

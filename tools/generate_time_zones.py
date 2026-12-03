@@ -63,7 +63,7 @@ def generate():
         total += len(pairs)
         result.append(" [\"" + name + "\"]={" + ",".join("{" + str(t) + "," + str(o) + "}" for t, o in pairs) + "},")
     result.append("}}")
-    Path("src/server/TimeZoneData.luau").write_text("\n".join(result) + "\n", encoding="utf-8")
+    Path("src/server/progression/TimeZoneData.luau").write_text("\n".join(result) + "\n", encoding="utf-8")
     print(f"Generated {len(zones)} zones, {total} offset segments from IANA 2026e; SHA-256 verified.")
 
 if __name__ == "__main__":

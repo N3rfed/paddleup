@@ -2,7 +2,7 @@
 
 Source: PaddleUp Figma file `VCmPLSxxcCUYpzHf19IYgu`, Arcade frame `20:59`.
 PNG files are Roblox-compatible exports; SVG originals are retained where supplied.
-Runtime asset IDs are in `src/client/FigmaAssets.luau`.
+Runtime asset IDs are in `src/client/assets/FigmaAssets.luau`.
 
 | Asset | Figma node |
 | --- | --- |

@@ -1,10 +1,10 @@
 # XP, daily check-in, and seven-day rewards
 
-The existing place uses `src/server/init.server.luau` for authoritative scoring, practice, roster changes, and rematches. It had no player progression or persistent reward data. The reception group `Check In` in `Lobby.luau` already contains a reception desk/stone top and CHECK IN sign. The new service attaches an E ProximityPrompt to that existing table after `Lobby.build()`, including saved lobbies, without rebuilding furniture.
+The existing place uses `src/server/Server.server.luau` for authoritative scoring, practice, roster changes, and rematches. It had no player progression or persistent reward data. The reception group `Check In` in `Lobby.luau` already contains a reception desk/stone top and CHECK IN sign. The new service attaches an E ProximityPrompt to that existing table after `Lobby.build()`, including saved lobbies, without rebuilding furniture.
 
 ## Rewards and tuning
 
-All settings live in `src/server/ProgressionConfig.luau`; clients never choose reward values or submit earned XP.
+All settings live in `src/server/progression/ProgressionConfig.luau`; clients never choose reward values or submit earned XP.
 
 XP needed to advance from level L is:
 
@@ -89,13 +89,13 @@ At implementation time, live persistent saving, live cross-server behavior, actu
 
 ## Changed files
 
-New modules: `src/server/ProgressionConfig.luau`, `ProgressionRules.luau`, `ProgressionRepository.luau`, `ProgressionService.luau`, `MatchRewards.luau`, and `src/client/ProgressionUI.luau`.
+New modules: `src/server/progression/ProgressionConfig.luau`, `ProgressionRules.luau`, `ProgressionRepository.luau`, `ProgressionService.luau`, `MatchRewards.luau`, and `src/client/progression/ProgressionUI.luau`.
 
-Integration: `src/server/init.server.luau`, `src/client/init.client.luau`, `src/client/LobbyCamera.luau`. No furniture, scoring rules, existing UI, or place mappings were replaced.
+Integration: `src/server/Server.server.luau`, `src/client/Client.client.luau`, `src/client/lobby/LobbyCamera.luau`. No furniture, scoring rules, existing UI, or place mappings were replaced.
 
-New tests: `tests/ProgressionRules.spec.luau`, `ProgressionRepository.spec.luau`, `MatchRewards.spec.luau`, `ProgressionService.spec.luau`, `ProgressionUI.spec.luau`.
+New tests: `tests/progression/ProgressionRules.spec.luau`, `ProgressionRepository.spec.luau`, `MatchRewards.spec.luau`, `ProgressionService.spec.luau`, `ProgressionUI.spec.luau`.
 
-Documentation: `PROGRESSION.md`, `README.md`.
+Documentation: `docs/PROGRESSION.md`, `README.md`.
 
 ## Verification record
 
@@ -115,7 +115,7 @@ Per-player monotonically increasing packet revisions reject stale snapshots. Req
 
 **Configuration still required:** in a published test copy, open File -> Experience Settings -> Security, enable **Enable Studio Access to API Services**, save, and use Retry (or restart the test). API permissions and publishing were not changed by this task. Do not enable Studio access on production data just to preview the UI. See [Roblox Studio DataStore access](https://create.roblox.com/docs/cloud-services/data-stores#enable-studio-access) and [error 403](https://create.roblox.com/docs/cloud-services/data-stores/error-codes-and-limits). A code change cannot authorize a disabled Roblox API.
 
-Files changed for this refinement: `src/client/ProgressionUI.luau`; `src/server/ProgressionConfig.luau`, `ProgressionRules.luau`, `ProgressionRepository.luau`, `ProgressionService.luau`; `tests/ProgressionRules.spec.luau`, `ProgressionService.spec.luau`, `ProgressionUI.spec.luau`; and `PROGRESSION.md`. No furniture, gameplay eligibility, score logic, XP curve, or weekly bonus formula was changed.
+Files changed for this refinement: `src/client/progression/ProgressionUI.luau`; `src/server/progression/ProgressionConfig.luau`, `ProgressionRules.luau`, `ProgressionRepository.luau`, `ProgressionService.luau`; `tests/progression/ProgressionRules.spec.luau`, `ProgressionService.spec.luau`, `ProgressionUI.spec.luau`; and `docs/PROGRESSION.md`. No furniture, gameplay eligibility, score logic, XP curve, or weekly bonus formula was changed.
 
 Refinement validation: all ten listed regression fixtures passed again, including the expanded loading/retry, stale-response, phone-layout, rejoin, and seven-day cases. All 84 Luau source/test files compiled; Rojo build and whitespace checks passed. These checks used fake storage and detached objects, not live persistence or a published visual playtest.
 
@@ -134,13 +134,13 @@ All reward dates already use server `DateTime.now()` Unix timestamps, `floor(tim
 
 The targeted clarification displays **TODAY: FRI, OCT 23 (UTC)** above the calendar on both desktop and narrow layouts. Future cards always remain Upcoming, even if an existing record contains a future history entry; that history is preserved. A separate midnight edge was corrected: snapshots previously sampled `now()` once for the calendar and again for the published clock, so a snapshot spanning midnight could briefly pair Thursday's calendar with Friday's `serverNow`. Both now use one captured timestamp. Gameplay eligibility/cap checks and queued award timestamps also share one captured server time, as do the preliminary claim-date check and its queued transaction. Atomic validation still rechecks the actual transaction time.
 
-Added `tests/CheckInUTC.spec.luau` covering Thursday 23:59:59 UTC versus Friday 00:00:00 UTC, rejected future dates, reset/boost expiration, matching UTC weekday/date labels, repeat claims, mocked rejoining/cross-server claims, seventh-day reward timing, preserved future history, and a snapshot clock crossing midnight. The existing service and UI fixtures also cover a client-supplied future date being ignored and UTC labels updating on a phone layout without any client `os.date` calls. To run the additional fixture with the test setup above:
+Added `tests/progression/CheckInUTC.spec.luau` covering Thursday 23:59:59 UTC versus Friday 00:00:00 UTC, rejected future dates, reset/boost expiration, matching UTC weekday/date labels, repeat claims, mocked rejoining/cross-server claims, seventh-day reward timing, preserved future history, and a snapshot clock crossing midnight. The existing service and UI fixtures also cover a client-supplied future date being ignored and UTC labels updating on a phone layout without any client `os.date` calls. To run the additional fixture with the test setup above:
 
 ```lua
 print(require(T["CheckInUTC.spec"])(M.ProgressionRules, M.ProgressionConfig, M.ProgressionRepository, S.ProgressionService.Source))
 ```
 
-UTC validation passed: six progression/date/service/UI fixtures, all 85 Luau source/test syntax checks, Rojo build, and whitespace validation. Midnight tests use controlled clocks and fake stores; they do not change the live clock or saved records. XP values, the +5% gameplay bonus, level requirements, seven-day rules, and weekly formula remain unchanged. Files changed for this task: `src/server/ProgressionRules.luau`, `src/server/ProgressionService.luau`, `src/client/ProgressionUI.luau`, new `tests/CheckInUTC.spec.luau`, `tests/ProgressionService.spec.luau`, `tests/ProgressionUI.spec.luau`, and `PROGRESSION.md`.
+UTC validation passed: six progression/date/service/UI fixtures, all 85 Luau source/test syntax checks, Rojo build, and whitespace validation. Midnight tests use controlled clocks and fake stores; they do not change the live clock or saved records. XP values, the +5% gameplay bonus, level requirements, seven-day rules, and weekly formula remain unchanged. Files changed for this task: `src/server/progression/ProgressionRules.luau`, `src/server/progression/ProgressionService.luau`, `src/client/progression/ProgressionUI.luau`, new `tests/progression/CheckInUTC.spec.luau`, `tests/progression/ProgressionService.spec.luau`, `tests/progression/ProgressionUI.spec.luau`, and `docs/PROGRESSION.md`.
 
 ## Player-selected local time zones
 
@@ -154,7 +154,7 @@ Calendar cards, today's date, claim validation, next reset, gameplay daily budge
 
 **Migration and rollout:** schema version 2 uses the SAME `PaddleUpProgression_v1` store and player keys. Loading uses the existing `UpdateAsync` path to migrate version-1 records, preserving XP, level, streak, weekly counts, receipts, budgets, legacy UTC history, and multiplier deadlines. Legacy claims become auditable UTC claim windows; the original history remains intact. Invalid or newer-schema data is never replaced with defaults. No actual player record was migrated or written during implementation; migration was tested only against fake stores, including a fixture matching the inspected record. Publish all modules together and restart older servers during rollout: old version-1 code rejects version-2 records safely but cannot use the new schema. No additional Dashboard permissions, places, HTTP requests, or external service credentials are required.
 
-Changed for this update: `src/server/TimeZones.luau`, generated `TimeZoneData.luau`, `tools/generate_time_zones.py`, existing `ProgressionConfig.luau`, `ProgressionRules.luau`, `ProgressionRepository.luau`, `ProgressionService.luau`, `src/client/ProgressionUI.luau`, `tests/TimeZones.spec.luau`, the existing service/UI fixtures, and this document.
+Changed for this update: `src/server/progression/TimeZones.luau`, generated `TimeZoneData.luau`, `tools/generate_time_zones.py`, existing `ProgressionConfig.luau`, `ProgressionRules.luau`, `ProgressionRepository.luau`, `ProgressionService.luau`, `src/client/progression/ProgressionUI.luau`, `tests/progression/TimeZones.spec.luau`, the existing service/UI fixtures, and this document.
 
 Automated verification uses controlled server clocks and fake stores: different zones on the same instant; all 419 zones' reset boundaries; New York and London 23/25-hour days; Sydney and Lord Howe DST, including 23.5/24.5-hour days; repeated fall-back hours; midnight expiration; seven consecutive local days across DST; missed days; exact weekly rewards; rejected future/duplicate claims; preserved version-1 migration; deferred changes/cooldowns; rejoining and cross-server duplicates; invalid/stale/distant setting requests; searchable picker selection and server-provided labels with client date functions disabled. These fixtures do not prove live DataStore availability. Published rejoin/cross-server persistence, two-client interaction, and visual phone/controller playtests remain required before rollout. Test those in the separate published test experience with Studio API access configured if using Studio; do not seed or reset production player progress.
 
